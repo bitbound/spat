@@ -30,6 +30,13 @@
     <Setter Property="Foreground" Value="{DynamicResource SuccessColor}" />
   </Style>
 
+  <!-- A rejected field keeps the text that was typed so it can be corrected, so the border carries the
+       rejection and the caption below the box carries the reason. -->
+  <Style Selector="TextBox.FieldError">
+    <Setter Property="BorderBrush" Value="{DynamicResource ErrorColor}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+
   <Style Selector="Border.Card">
     <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource DividerBrush}" />

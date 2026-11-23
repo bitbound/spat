@@ -20,6 +20,15 @@ public sealed partial class SettingsViewModel : SettingsPageViewModel<SettingsVi
     private readonly FileLoggerProvider _fileLogger;
     private readonly LogLevelSwitch _logLevel;
 
+    private const int MinHistoryItemsToKeep = 0;
+    private const int MaxHistoryItemsToKeep = 5000;
+    private const int MinMaximumRecordingSeconds = 1;
+    private const int MaxMaximumRecordingSeconds = 3600;
+    private const float MinSilenceRmsThreshold = 0.0001f;
+    private const float MaxSilenceRmsThreshold = 0.1f;
+    private const int MinTypingDelayMs = 0;
+    private const int MaxTypingDelayMs = 100;
+
   [ObservableProperty]
   public partial bool StartOnLogin { get; set; }
 
@@ -41,24 +50,60 @@ public sealed partial class SettingsViewModel : SettingsPageViewModel<SettingsVi
   public partial string ThemeModeName { get; set; } = "System";
 
   [ObservableProperty]
-  public partial string HistoryItemsToKeep { get; set; } = AppSettings.DefaultHistoryItemsToKeep.ToString(CultureInfo.InvariantCulture);
+  [NotifyPropertyChangedFor(nameof(HistoryItemsToKeepError))]
+  public partial string HistoryItemsToKeep { get; set; } = Invariant(AppSettings.DefaultHistoryItemsToKeep);
   [ObservableProperty]
   public partial bool KeepRecordings { get; set; } = true;
 
   [ObservableProperty]
   public partial bool CheckForUpdates { get; set; } = true;
   [ObservableProperty]
-  public partial string MaximumRecordingSeconds { get; set; } = AppSettings.DefaultMaximumRecordingSeconds.ToString(CultureInfo.InvariantCulture);
+  [NotifyPropertyChangedFor(nameof(MaximumRecordingSecondsError))]
+  public partial string MaximumRecordingSeconds { get; set; } = Invariant(AppSettings.DefaultMaximumRecordingSeconds);
 
   [ObservableProperty]
-  public partial string SilenceRmsThreshold { get; set; } = AppSettings.DefaultSilenceRmsThreshold.ToString(CultureInfo.InvariantCulture);
+  [NotifyPropertyChangedFor(nameof(SilenceRmsThresholdError))]
+  public partial string SilenceRmsThreshold { get; set; } = Invariant(AppSettings.DefaultSilenceRmsThreshold);
   [ObservableProperty]
-  public partial string TypingDelayMs { get; set; } = AppSettings.DefaultTypingDelayMs.ToString(CultureInfo.InvariantCulture);
+  [NotifyPropertyChangedFor(nameof(TypingDelayMsError))]
+  public partial string TypingDelayMs { get; set; } = Invariant(AppSettings.DefaultTypingDelayMs);
 
-  public string DefaultHistoryItemsToKeep => AppSettings.DefaultHistoryItemsToKeep.ToString(CultureInfo.InvariantCulture);
-  public string DefaultMaximumRecordingSeconds => AppSettings.DefaultMaximumRecordingSeconds.ToString(CultureInfo.InvariantCulture);
-  public string DefaultSilenceRmsThreshold => AppSettings.DefaultSilenceRmsThreshold.ToString(CultureInfo.InvariantCulture);
-  public string DefaultTypingDelayMs => AppSettings.DefaultTypingDelayMs.ToString(CultureInfo.InvariantCulture);
+  // A rejected edit has to stay in the box so it can be corrected, so these fields hold text and what
+  // they mean is decided by the validators below rather than by the binding.
+  public string? HistoryItemsToKeepError =>
+      WholeNumberError("History items to keep", HistoryItemsToKeep, MinHistoryItemsToKeep, MaxHistoryItemsToKeep);
+
+  public string? MaximumRecordingSecondsError =>
+      WholeNumberError("Max recording seconds", MaximumRecordingSeconds, MinMaximumRecordingSeconds, MaxMaximumRecordingSeconds);
+
+  public string? SilenceRmsThresholdError =>
+      DecimalNumberError("Silence threshold", SilenceRmsThreshold, MinSilenceRmsThreshold, MaxSilenceRmsThreshold);
+
+  public string? TypingDelayMsError =>
+      WholeNumberError("Typing delay", TypingDelayMs, MinTypingDelayMs, MaxTypingDelayMs);
+
+  public bool HasNumericErrors =>
+      HistoryItemsToKeepError is not null
+      || MaximumRecordingSecondsError is not null
+      || SilenceRmsThresholdError is not null
+      || TypingDelayMsError is not null;
+
+  public string DefaultHistoryItemsToKeep => Invariant(AppSettings.DefaultHistoryItemsToKeep);
+  public string DefaultMaximumRecordingSeconds => Invariant(AppSettings.DefaultMaximumRecordingSeconds);
+  public string DefaultSilenceRmsThreshold => Invariant(AppSettings.DefaultSilenceRmsThreshold);
+  public string DefaultTypingDelayMs => Invariant(AppSettings.DefaultTypingDelayMs);
+
+  public string MaximumRecordingSecondsTip =>
+      $"Longest a single dictation can run before it stops on its own, in seconds. Between {MinMaximumRecordingSeconds} and {MaxMaximumRecordingSeconds}. (default: {DefaultMaximumRecordingSeconds})";
+
+  public string SilenceRmsThresholdTip =>
+      $"Lower values pick up quieter speech. Raise it if background noise is transcribed. Between {Invariant(MinSilenceRmsThreshold)} and {Invariant(MaxSilenceRmsThreshold)}. (default: {DefaultSilenceRmsThreshold})";
+
+  public string TypingDelayMsTip =>
+      $"Pause between each key press and release, in milliseconds. 0 types the whole transcript in one burst, which most applications handle perfectly. Raise it if an application drops characters. Between {MinTypingDelayMs} and {MaxTypingDelayMs}. (default: {DefaultTypingDelayMs})";
+
+  public string HistoryItemsToKeepTip =>
+      $"How many dictations history keeps before the oldest are dropped. Between {MinHistoryItemsToKeep} and {MaxHistoryItemsToKeep}. (default: {DefaultHistoryItemsToKeep})";
 
   [ObservableProperty]
   public partial bool DebugLogging { get; set; }
@@ -219,12 +264,9 @@ public sealed partial class SettingsViewModel : SettingsPageViewModel<SettingsVi
         SaveError = null;
         SaveMessage = null;
 
-        // Parse every field before touching settings so a rejected value leaves the live settings untouched.
-        if (!TryReadInt32Field(HistoryItemsToKeep, "History items to keep", out var historyItemsToKeep)
-            || !TryReadInt32Field(MaximumRecordingSeconds, "Max recording seconds", out var maximumRecordingSeconds)
-            || !TryReadFloatField(SilenceRmsThreshold, "Silence threshold", out var silenceRmsThreshold)
-            || !TryReadInt32Field(TypingDelayMs, "Typing delay (ms)", out var typingDelayMs))
+        if (HasNumericErrors)
         {
+            SaveError = "Fix the highlighted fields before saving.";
             return;
         }
 
@@ -235,11 +277,11 @@ public sealed partial class SettingsViewModel : SettingsPageViewModel<SettingsVi
             ? trigger
             : ShortcutTriggerMode.Tap;
         settings.Hotkey = string.IsNullOrWhiteSpace(Hotkey) ? AppSettings.DefaultHotkey : Hotkey.Trim();
-        settings.HistoryItemsToKeep = Math.Clamp(historyItemsToKeep, 0, 5000);
+        settings.HistoryItemsToKeep = ReadWholeNumber(HistoryItemsToKeep);
         settings.KeepRecordings = KeepRecordings;
-        settings.MaximumRecordingSeconds = Math.Clamp(maximumRecordingSeconds, 1, 3600);
-        settings.SilenceRmsThreshold = Math.Clamp(silenceRmsThreshold, 0.0001f, 0.1f);
-        settings.TypingDelayMs = Math.Clamp(typingDelayMs, 0, 100);
+        settings.MaximumRecordingSeconds = ReadWholeNumber(MaximumRecordingSeconds);
+        settings.SilenceRmsThreshold = ReadDecimal(SilenceRmsThreshold);
+        settings.TypingDelayMs = ReadWholeNumber(TypingDelayMs);
         settings.StartOnLogin = StartOnLogin;
         settings.CheckForUpdates = CheckForUpdates;
         settings.DebugLogging = DebugLogging;
@@ -259,33 +301,69 @@ public sealed partial class SettingsViewModel : SettingsPageViewModel<SettingsVi
         ReportSaved();
     }
 
-    private bool TryReadInt32Field(string value, string fieldName, out int result)
+    private static string? WholeNumberError(string label, string text, int min, int max)
     {
-        result = 0;
-
-        if (int.TryParse(value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
+        if (string.IsNullOrWhiteSpace(text))
         {
-            result = parsed;
-            return true;
+            return $"Enter a whole number between {min} and {max}.";
         }
 
-        ReportFailed($"{fieldName} must be a whole number.");
-        return false;
+        if (!TryWholeNumber(text, out var value))
+        {
+            return $"{label} must be a whole number between {min} and {max}.";
+        }
+
+        return value < min || value > max
+            ? $"{label} must be between {min} and {max}."
+            : null;
     }
 
-    private bool TryReadFloatField(string value, string fieldName, out float result)
+    private static string? DecimalNumberError(string label, string text, float min, float max)
     {
-        result = 0;
+        var bounds = $"{Invariant(min)} and {Invariant(max)}";
 
-        if (float.TryParse(value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)
-            && float.IsFinite(parsed))
+        if (string.IsNullOrWhiteSpace(text))
         {
-            result = parsed;
-            return true;
+            return $"Enter a number between {bounds}.";
         }
 
-        ReportFailed($"{fieldName} must be a number.");
-        return false;
+        if (!TryDecimal(text, out var value))
+        {
+            return $"{label} must be a number between {bounds}.";
+        }
+
+        return value < min || value > max
+            ? $"{label} must be between {bounds}."
+            : null;
+    }
+
+    private static bool TryWholeNumber(string text, out int value)
+    {
+        return int.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
+    }
+
+    // The framework parses words such as "NaN" and "Infinity" as floats, and those are not thresholds.
+    private static bool TryDecimal(string text, out float value)
+    {
+        return float.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value)
+            && float.IsFinite(value);
+    }
+
+    // HasNumericErrors has already rejected anything that does not parse inside its range.
+    private static int ReadWholeNumber(string text)
+    {
+        return int.Parse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture);
+    }
+
+    private static float ReadDecimal(string text)
+    {
+        return float.Parse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture);
+    }
+
+    private static string Invariant<T>(T value)
+        where T : IFormattable
+    {
+        return value.ToString(null, CultureInfo.InvariantCulture);
     }
 
     // The toggle in the UI is just the intent; the registry entry is only touched here so a cancelled
@@ -372,11 +450,11 @@ public sealed partial class SettingsViewModel : SettingsPageViewModel<SettingsVi
         ThemeModeName = settings.Theme.ToString();
         TriggerModeName = settings.TriggerMode.ToString();
         Hotkey = settings.Hotkey;
-        HistoryItemsToKeep = settings.HistoryItemsToKeep.ToString(CultureInfo.InvariantCulture);
+        HistoryItemsToKeep = Invariant(settings.HistoryItemsToKeep);
         KeepRecordings = settings.KeepRecordings;
-        MaximumRecordingSeconds = settings.MaximumRecordingSeconds.ToString(CultureInfo.InvariantCulture);
-        SilenceRmsThreshold = settings.SilenceRmsThreshold.ToString(CultureInfo.InvariantCulture);
-        TypingDelayMs = settings.TypingDelayMs.ToString(CultureInfo.InvariantCulture);
+        MaximumRecordingSeconds = Invariant(settings.MaximumRecordingSeconds);
+        SilenceRmsThreshold = Invariant(settings.SilenceRmsThreshold);
+        TypingDelayMs = Invariant(settings.TypingDelayMs);
         StartOnLogin = _autostart.IsEnabled();
         CheckForUpdates = settings.CheckForUpdates;
         DebugLogging = settings.DebugLogging;

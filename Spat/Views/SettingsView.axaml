@@ -143,21 +143,40 @@
                          IsVisible="{Binding DeviceMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
               <TextBlock Grid.Row="1" Classes="field" Text="Max recording seconds" Margin="0,10,0,0" />
-              <TextBox Grid.Row="1" Grid.Column="1" Margin="0,10,0,0"
-                       Text="{Binding MaximumRecordingSeconds}"
-                       PlaceholderText="{Binding DefaultMaximumRecordingSeconds}" />
+              <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,10,0,0" Spacing="3">
+                <TextBox Text="{Binding MaximumRecordingSeconds, UpdateSourceTrigger=LostFocus}"
+                         Classes.FieldError="{Binding MaximumRecordingSecondsError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                         PlaceholderText="{Binding DefaultMaximumRecordingSeconds}"
+                         ToolTip.Tip="{Binding MaximumRecordingSecondsTip}" />
+                <TextBlock Classes="caption Error"
+                           Text="{Binding MaximumRecordingSecondsError}"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding MaximumRecordingSecondsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
 
               <TextBlock Grid.Row="2" Classes="field" Text="Silence threshold" Margin="0,10,0,0" />
-              <TextBox Grid.Row="2" Grid.Column="1" Margin="0,10,0,0"
-                       Text="{Binding SilenceRmsThreshold}"
-                       PlaceholderText="{Binding DefaultSilenceRmsThreshold}"
-                       ToolTip.Tip="Lower values pick up quieter speech. Raise it if background noise is transcribed." />
+              <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,10,0,0" Spacing="3">
+                <TextBox Text="{Binding SilenceRmsThreshold, UpdateSourceTrigger=LostFocus}"
+                         Classes.FieldError="{Binding SilenceRmsThresholdError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                         PlaceholderText="{Binding DefaultSilenceRmsThreshold}"
+                         ToolTip.Tip="{Binding SilenceRmsThresholdTip}" />
+                <TextBlock Classes="caption Error"
+                           Text="{Binding SilenceRmsThresholdError}"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding SilenceRmsThresholdError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
 
               <TextBlock Grid.Row="3" Classes="field" Text="Typing delay (ms)" Margin="0,10,0,0" />
-              <TextBox Grid.Row="3" Grid.Column="1" Margin="0,10,0,0"
-                       Text="{Binding TypingDelayMs}"
-                       PlaceholderText="{Binding DefaultTypingDelayMs}"
-                       ToolTip.Tip="Pause between each key press and release. 0 types the whole transcript in one burst, which most applications handle perfectly. Raise it if an application drops characters." />
+              <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,10,0,0" Spacing="3">
+                <TextBox Text="{Binding TypingDelayMs, UpdateSourceTrigger=LostFocus}"
+                         Classes.FieldError="{Binding TypingDelayMsError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                         PlaceholderText="{Binding DefaultTypingDelayMs}"
+                         ToolTip.Tip="{Binding TypingDelayMsTip}" />
+                <TextBlock Classes="caption Error"
+                           Text="{Binding TypingDelayMsError}"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding TypingDelayMsError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
             </Grid>
           </StackPanel>
         </Border>
@@ -174,9 +193,16 @@
                         HorizontalAlignment="Left" />
 
               <TextBlock Grid.Row="1" Classes="field" Text="History items to keep" Margin="0,10,0,0" />
-              <TextBox Grid.Row="1" Grid.Column="1" Margin="0,10,0,0"
-                       Text="{Binding HistoryItemsToKeep}"
-                       PlaceholderText="{Binding DefaultHistoryItemsToKeep}" />
+              <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,10,0,0" Spacing="3">
+                <TextBox Text="{Binding HistoryItemsToKeep, UpdateSourceTrigger=LostFocus}"
+                         Classes.FieldError="{Binding HistoryItemsToKeepError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                         PlaceholderText="{Binding DefaultHistoryItemsToKeep}"
+                         ToolTip.Tip="{Binding HistoryItemsToKeepTip}" />
+                <TextBlock Classes="caption Error"
+                           Text="{Binding HistoryItemsToKeepError}"
+                           TextWrapping="Wrap"
+                           IsVisible="{Binding HistoryItemsToKeepError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </StackPanel>
             </Grid>
 
             <CheckBox Content="Keep recordings in history so they can be played back"
