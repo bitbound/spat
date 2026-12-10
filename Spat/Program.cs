@@ -15,6 +15,14 @@ internal sealed class Program
             return;
         }
 
+        using var instanceLock = SingleInstanceLock.TryAcquire();
+
+        if (instanceLock is null)
+        {
+            Console.Error.WriteLine("Spat is already running.");
+            return;
+        }
+
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 
