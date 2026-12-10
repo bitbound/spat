@@ -54,6 +54,8 @@ public partial class App : Application
             mainWindow.Closing += OnMainWindowClosing;
 
             desktop.MainWindow = mainWindow;
+
+            SingleInstanceLock.Held?.StartWakeWatch(ShowMainWindow);
         }
 
         base.OnFrameworkInitializationCompleted();

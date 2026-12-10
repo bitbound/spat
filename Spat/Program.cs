@@ -19,7 +19,7 @@ internal sealed class Program
 
         if (instanceLock is null)
         {
-            Console.Error.WriteLine("Spat is already running.");
+            SingleInstanceLock.WakeRunningInstance();
             return;
         }
 
